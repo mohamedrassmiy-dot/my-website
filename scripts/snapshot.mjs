@@ -175,14 +175,34 @@ const missingCritical = assetFailures.filter((item) => critical.has(item.asset))
 if (missingCritical.length) {
   throw new Error('Critical public assets missing: ' + JSON.stringify(missingCritical));
 }
+// Add independently authored, source-backed investigation pages to the public archive.
+const investigationsSource = path.resolve('investigations');
+try {
+  await fs.access(investigationsSource);
+  await fs.cp(investigationsSource, path.resolve(DIST, 'investigations'), { recursive: true });
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+}
+const investigationUrl = 'https://gladio-egypt-public-archive.onrender.com/investigations/egypt-khul-law-azhar-institutional-timeline/';
+const investigationFile = path.resolve(DIST, 'investigations/egypt-khul-law-azhar-institutional-timeline/index.html');
+const investigationHtml = await fs.readFile(investigationFile, 'utf8');
+if (!investigationHtml.includes('<title>') || !investigationHtml.includes('rel="canonical"') || !investigationHtml.includes('</html>')) {
+  throw new Error('Investigation page failed HTML/SEO validation');
+}
+await writeSafe('/sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n' +
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' +
+  investigationUrl + '</loc><lastmod>' + new Date().toISOString().slice(0,10) +
+  '</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url></urlset>');
 records.sort((a, b) => a.path.localeCompare(b.path));
 await writeSafe('/search-index.json', JSON.stringify(records));
 await writeSafe('/robots.txt', [
   'User-agent: *',
-  'Allow: /',
+  'Allow: /investigations/',
   'Disallow: /admin/',
   'Disallow: /api/',
-  'Sitemap: ' + ORIGIN + '/sitemap.xml',
+  'Disallow: /',
+  'Allow: /investigations/',
+  'Sitemap: https://gladio-egypt-public-archive.onrender.com/sitemap.xml',
   '',
 ].join('\n'));
 await writeSafe('/mirror-manifest.json', JSON.stringify({
