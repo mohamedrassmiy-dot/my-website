@@ -175,6 +175,15 @@ const missingCritical = assetFailures.filter((item) => critical.has(item.asset))
 if (missingCritical.length) {
   throw new Error('Critical public assets missing: ' + JSON.stringify(missingCritical));
 }
+// Include separately authored documentary investigations alongside the live-site snapshot.
+const investigationsSource = path.resolve('investigations');
+try {
+  await fs.access(investigationsSource);
+  await fs.cp(investigationsSource, path.resolve(DIST, 'investigations'), { recursive: true });
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+}
+
 records.sort((a, b) => a.path.localeCompare(b.path));
 await writeSafe('/search-index.json', JSON.stringify(records));
 await writeSafe('/robots.txt', [
