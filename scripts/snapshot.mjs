@@ -175,6 +175,8 @@ const missingCritical = assetFailures.filter((item) => critical.has(item.asset))
 if (missingCritical.length) {
   throw new Error('Critical public assets missing: ' + JSON.stringify(missingCritical));
 }
+// Publish the archive landing page at the site root.
+await fs.copyFile(path.resolve('index.html'), path.resolve(DIST, 'index.html'));
 // Add independently authored, source-backed investigation pages to the public archive.
 const investigationsSource = path.resolve('investigations');
 try {
@@ -189,22 +191,21 @@ const investigationHtml = await fs.readFile(investigationFile, 'utf8');
 if (!investigationHtml.includes('<title>') || !investigationHtml.includes('rel="canonical"') || !investigationHtml.includes('</html>')) {
   throw new Error('Investigation page failed HTML/SEO validation');
 }
-await writeSafe('/sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n' +
-  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' +
-  investigationUrl + '</loc><lastmod>' + new Date().toISOString().slice(0,10) +
+await writeSafe('/sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\\n' +
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+  '<url><loc>https://gladio-egypt-public-archive.onrender.com/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>' +
+  '<url><loc>' + investigationUrl + '</loc><lastmod>' + new Date().toISOString().slice(0,10) +
   '</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url></urlset>');
 records.sort((a, b) => a.path.localeCompare(b.path));
 await writeSafe('/search-index.json', JSON.stringify(records));
 await writeSafe('/robots.txt', [
   'User-agent: *',
-  'Allow: /investigations/',
+  'Allow: /',
   'Disallow: /admin/',
   'Disallow: /api/',
-  'Disallow: /',
-  'Allow: /investigations/',
   'Sitemap: https://gladio-egypt-public-archive.onrender.com/sitemap.xml',
   '',
-].join('\n'));
+].join('\\n'));
 await writeSafe('/mirror-manifest.json', JSON.stringify({
   canonical: ORIGIN,
   publicPages: records.length,
